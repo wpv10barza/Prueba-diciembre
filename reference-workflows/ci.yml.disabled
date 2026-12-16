@@ -1,0 +1,71 @@
+name: CI Databricks-only
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar sintaxis Bash de instalacion Termux
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/INSTALAR-TERMUX-ALUMNO.sh
+          bash -n scripts/setup-alumno-oidc-termux.sh
+          bash -n scripts/termux-ota-cloud-control.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile Python
+        run: python -m compileall -q app app.py scripts tests
+
+      - name: Validate migration invariants
+        run: python scripts/validate_migration.py
+
+      - name: Secret scan
+        run: python scripts/check_repo_security.py
+
+      - name: Tests
+        run: pytest
+
+      - name: Databricks startup smoke test
+        env:
+          DATABRICKS_APP_PORT: "8000"
+          ALLOW_SHEET_WRITE: "false"
+        run: |
+          set -euo pipefail
+          python app.py > /tmp/pocketcloud-app.log 2>&1 &
+          APP_PID=$!
+          trap 'cat /tmp/pocketcloud-app.log; kill $APP_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health > /tmp/health.json; then
+              cat /tmp/health.json
+              python -c "import json; b=json.load(open('/tmp/health.json')); assert b['ok'] is True; assert b['records_indexed']==360; assert b['sheet_write_enabled'] is False"
+              exit 0
+            fi
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "App process exited before health check succeeded" >&2
+              cat /tmp/pocketcloud-app.log >&2
+              exit 1
+            fi
+            sleep 1
+          done
+
+          echo "Health check timed out" >&2
+          cat /tmp/pocketcloud-app.log >&2
+          exit 1

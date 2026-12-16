@@ -1,0 +1,174 @@
+name: Alumno Cloud | Control rapido
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Accion para asistente-cloud-erp-alumno (solo workspace alumno)"
+        required: true
+        type: choice
+        options:
+          - status
+          - start
+          - stop
+          - redeploy
+          - grant_access
+        default: status
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: alumno-cloud-control
+  cancel-in-progress: false
+
+jobs:
+  control:
+    name: Control cloud alumno | sin compilar firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: prod
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      # Destino fijo: NUNCA reutilizar variables HOST del workspace original.
+      DATABRICKS_HOST: https://dbc-77f7771e-2520.cloud.databricks.com
+      # ID real de un service principal federado en el workspace alumno.
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      STUDENT_APP: asistente-cloud-erp-alumno
+      ACTION: ${{ inputs.action }}
+    steps:
+      - name: Verificar repositorio, destino y configuracion OIDC (sin consumo)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Operaciones sobre Databricks alumno permitidas solo desde la rama main."
+            exit 1
+          fi
+          if [[ "$GITHUB_REPOSITORY" != "wpv10barza/asistente-de-databricks--erp" ]]; then
+            echo "::error::Repositorio de control no autorizado."
+            exit 1
+          fi
+          if [[ "$DATABRICKS_HOST" != "https://dbc-77f7771e-2520.cloud.databricks.com" ]]; then
+            echo "::error::Bloqueado: workspace distinto del alumno-3c."
+            exit 1
+          fi
+          if [[ -z "$DATABRICKS_CLIENT_ID" || "$DATABRICKS_CLIENT_ID" == "CHANGE_ME" ]]; then
+            echo "::error::Falta GitHub Settings > Environments > prod > Environment variables > DATABRICKS_CLIENT_ID. Debe ser el Application ID REAL de un principal de servicio Databricks con federacion GitHub OIDC; no un correo, PAT ni token ESP32."
+            echo "### Configuracion pendiente (sin iniciar Databricks)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- En el repo del backend, crear la variable DATABRICKS_CLIENT_ID en Environment prod." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Configurar una federation policy GitHub OIDC con sujeto environment:prod en el service principal y otorgar CAN MANAGE sobre la App alumna." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Workspace alumno y Application ID presentes; validando OIDC..."
+
+      - name: Instalar Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Verificar autentificacion OIDC sin encender la App
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! databricks current-user me --output json > "$RUNNER_TEMP/databricks-oidc-user.json"; then
+            echo "::error::GitHub OIDC no pudo autenticarse en Databricks alumno. Verifica el Application ID, federation policy (issuer, audience, sub environment:prod) y acceso del principal al workspace alumno."
+            exit 1
+          fi
+          echo "Federacion OIDC: autenticacion verificada."
+
+      - name: Verificar identidad exacta de la App alumna
+        shell: bash
+        run: |
+          set -euo pipefail
+          databricks apps get "$STUDENT_APP" --output json > "$RUNNER_TEMP/alumno-app.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          app = json.loads((Path(os.environ["RUNNER_TEMP"]) / "alumno-app.json").read_text())
+          if app.get("name") != "asistente-cloud-erp-alumno":
+              raise SystemExit("App incorrecta: NO se ejecuta ninguna accion")
+          expected = "https://github.com/wpv10barza/asistente-de-databricks--erp"
+          configured = ((app.get("git_repository") or {}).get("url") or "").removesuffix(".git").rstrip("/")
+          if configured and configured.lower() != expected.lower():
+              raise SystemExit("Git repository inesperado: NO se ejecuta ninguna accion")
+          if os.environ["ACTION"] == "redeploy" and configured.lower() != expected.lower():
+              raise SystemExit("REDEPLOY requiere configurar primero el repositorio Git del backend en la App alumna. START/STATUS no requieren Git.")
+          print("Destino confirmado: asistente-cloud-erp-alumno")
+          PY
+
+      - name: START exige ultimo STATUS de main verificado en GitHub
+        if: ${{ inputs.action == 'start' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          history="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/alumno-cloud-control.yml/runs?branch=main&event=workflow_dispatch&per_page=25")"
+          previous="$(jq -c --argjson current "$GITHUB_RUN_ID" '[.workflow_runs[] | select(.id != $current and .status == "completed")][0] // {}' <<<"$history")"
+          if ! jq -e --arg sha "$GITHUB_SHA" '(.conclusion == "success") and (.head_sha == $sha) and (.event == "workflow_dispatch") and (.head_branch == "main") and (.id | type == "number")' <<<"$previous" >/dev/null; then
+            echo '::error::START bloqueado: la ultima ejecucion finalizada debe ser STATUS exitoso del mismo commit main.'
+            exit 1
+          fi
+          previous_id="$(jq -r '.id' <<<"$previous")"
+          jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$previous_id/jobs?per_page=100")"
+          if ! jq -e '[.jobs[]?.steps[]? | select(.name == "Estado actual (sin cambios ni inicio de compute)" and .conclusion == "success")] | length > 0' <<<"$jobs" >/dev/null; then
+            echo '::error::START bloqueado: ejecucion anterior no contiene un paso STATUS exitoso.'
+            exit 1
+          fi
+          if ! jq -e '[.jobs[]?.steps[]? | select(.conclusion == "success" and (.name | test("^(Iniciar App|Detener App|Desplegar solo|Otorgar acceso)")))] | length == 0' <<<"$jobs" >/dev/null; then
+            echo '::error::START bloqueado: la ejecucion previa realizo una accion de escritura.'
+            exit 1
+          fi
+          echo "[OK] STATUS sin escrituras validado: run $previous_id, SHA $GITHUB_SHA"
+      - name: Estado actual (sin cambios ni inicio de compute)
+        if: ${{ inputs.action == 'status' }}
+        run: databricks apps get "$STUDENT_APP" --output json
+
+      - name: Iniciar App existente (sin recompilar ni desplegar)
+        if: ${{ inputs.action == 'start' }}
+        run: databricks apps start "$STUDENT_APP" --timeout 20m
+
+      - name: Detener App (compute)
+        if: ${{ inputs.action == 'stop' }}
+        run: databricks apps stop "$STUDENT_APP" --timeout 20m
+
+      - name: Desplegar solo backend Git main (puede iniciar compute)
+        if: ${{ inputs.action == 'redeploy' }}
+        run: databricks apps deploy "$STUDENT_APP" --git-branch main --timeout 20m
+
+      - name: Otorgar acceso alumno/docente (sin sustituir la ACL)
+        if: ${{ inputs.action == 'grant_access' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          databricks apps update-permissions "$STUDENT_APP" --json '{
+            "access_control_list": [
+              {"user_name": "polovaleriow@gmail.com", "permission_level": "CAN_USE"},
+              {"user_name": "wpvbar11@gmail.com", "permission_level": "CAN_MANAGE"}
+            ]
+          }'
+          databricks apps get-permissions "$STUDENT_APP" --output json
+
+      - name: Confirmar estado final y resumen
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          databricks apps get "$STUDENT_APP" --output json > "$RUNNER_TEMP/alumno-after.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          app = json.loads((Path(os.environ["RUNNER_TEMP"]) / "alumno-after.json").read_text())
+          state = (app.get("compute_status") or {}).get("state") or (app.get("app_status") or {}).get("state") or "VER_EN_CONSOLA"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("### Control Databricks: workspace alumno-3c\n")
+              out.write(f"- App: asistente-cloud-erp-alumno\n- Accion solicitada: {os.environ['ACTION']}\n")
+              out.write(f"- Estado reportado: {state}\n")
+              out.write("- No se compilo el firmware, ni se uso el workspace original.\n")
+              out.write("- START/REDEPLOY pueden generar consumo de Databricks.\n")
+          PY
