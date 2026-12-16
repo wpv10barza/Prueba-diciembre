@@ -62,3 +62,13 @@ def proposal(item: SuggestInput):
         raise HTTPException(422,"Entrada o respuesta Gemini no válida") from exc
     except RuntimeError as exc:
         raise HTTPException(503,"Gemini no disponible o no configurado") from exc
+
+@router.post("/suggest-mcp")
+async def proposal_mcp(item: SuggestInput):
+    from .fmeca_gemini_mcp import orchestrate
+    try:
+        return await orchestrate(item.instruction,[m.model_dump() for m in item.modes])
+    except ValueError as exc:
+        raise HTTPException(422,"Entrada, herramienta o respuesta no válida") from exc
+    except Exception as exc:
+        raise HTTPException(503,"Gemini o MCP no disponible") from exc

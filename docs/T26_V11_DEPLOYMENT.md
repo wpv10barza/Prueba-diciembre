@@ -18,7 +18,7 @@ Existing interpreter preserved. New structured FMECA proposals use google-genai 
 ## MCP
 Official Python SDK v1 maintenance line (mcp>=1.29,<2), selected to avoid a major-version migration.
 Stdio: python -m app.fmeca_mcp. Tools assess_mode, prioritize_tasks, search_modes operate exclusively on supplied data. No direct write capability.
-HTTP: set T26_MCP_HTTP_ENABLED=true, T26_API_TOKEN, T26_MCP_ALLOWED_HOSTS (exact authorized hostname, optionally host:port), T26_MCP_ALLOWED_ORIGINS if needed; mount /t26/mcp. X-T26-Token required. Keep disabled until independent Databricks proxy and host validation pass. This is an MCP server; actual Gemini-driven MCP client orchestration and live service calls still require validation.
+HTTP: set T26_MCP_HTTP_ENABLED=true, T26_API_TOKEN, T26_MCP_ALLOWED_HOSTS (exact authorized hostname, optionally host:port), T26_MCP_ALLOWED_ORIGINS if needed; mount /t26/mcp. X-T26-Token required. Keep disabled until independent Databricks proxy and host validation pass. Authenticated POST /api/t26/fmeca/suggest-mcp implements controlled Gemini tool selection and a real local stdio MCP client. Model calls cannot supply arbitrary records, identifiers, URLs or executable commands. A second structured proposal is validated independently. Model selection and final generation are simulated in CI; live Gemini and Databricks HTTP transport still require verification.
 References: https://py.sdk.modelcontextprotocol.io/v1/ and https://ai.google.dev/gemini-api/docs/structured-output
 
 ## Databricks
