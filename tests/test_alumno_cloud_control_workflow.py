@@ -2,7 +2,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = (ROOT / ".github/workflows/alumno-cloud-control.yml").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / "reference-workflows/alumno-cloud-control.yml.disabled").read_text(encoding="utf-8")
 
 
 def test_student_workspace_is_locked_and_auth_is_explicit():

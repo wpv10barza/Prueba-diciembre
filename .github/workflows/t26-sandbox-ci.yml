@@ -2,23 +2,66 @@ name: T26 Sandbox CI
 on:
   push:
     branches: [t26-sandbox]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       ALLOW_SHEET_WRITE: "false"
+      ALLOW_INSECURE_DEVICE_API: "false"
       GEMINI_API_KEY: ""
+      GOOGLE_API_KEY: ""
+      GOOGLE_ACCESS_TOKEN: ""
+      GOOGLE_SERVICE_ACCOUNT_JSON: ""
+      SPREADSHEET_ID: ""
+      T26_MCP_HTTP_ENABLED: "false"
       DATABRICKS_APP_PORT: "8000"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Trace
+        run: |
+          date -u
+          TZ=America/Lima date --iso-8601=seconds
+          git status --short
+          git log -1 --format=fuller
+          git rev-parse HEAD
       - run: pip install -r requirements.txt
-      - run: python -m compileall -q app app.py
-      - name: Unit tests without production services
-        run: pytest -q tests/test_core.py tests/test_interpreter.py tests/test_review_store.py tests/test_history.py tests/test_sheets.py tests/test_sheet_readback.py
+      - run: python -m compileall -q app app.py scripts tests
+      - run: python scripts/check_repo_security.py
+      - run: python scripts/validate_migration.py
+      - name: All original and new tests
+        run: pytest -o addopts='' -ra --junitxml=pytest-t26.xml
+      - name: Startup without production services
+        run: |
+          set -eu
+          python app.py > startup.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health > health.json; then
+              python -c "import json; b=json.load(open('health.json')); assert b['ok'] is True; assert b['sheet_write_enabled'] is False; assert b['gemini_configured'] is False"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat startup.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t26-test-evidence
+          path: |
+            pytest-t26.xml
+            startup.log
+            health.json
+          if-no-files-found: warn
