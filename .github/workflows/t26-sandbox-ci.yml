@@ -1,0 +1,24 @@
+name: T26 Sandbox CI
+on:
+  push:
+    branches: [t26-sandbox]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ALLOW_SHEET_WRITE: "false"
+      GEMINI_API_KEY: ""
+      DATABRICKS_APP_PORT: "8000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q app app.py
+      - name: Unit tests without production services
+        run: pytest -q tests/test_core.py tests/test_interpreter.py tests/test_review_store.py tests/test_history.py tests/test_sheets.py tests/test_sheet_readback.py
