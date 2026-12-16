@@ -8,7 +8,7 @@ from dataclasses import dataclass
 class Settings:
     spreadsheet_id: str = os.getenv(
         "SPREADSHEET_ID",
-        "1tLNo0_xjtmWKM9Y7PcChFut8S0w0kMKeAvFi9zg52gA",
+        "",
     )
     sheet_name: str = os.getenv("SHEET_NAME", "Data")
     header_row: int = int(os.getenv("HEADER_ROW", "4"))

@@ -1069,3 +1069,10 @@ def get_device_command(command_id: str, request: Request) -> dict:
     if not command:
         raise HTTPException(status_code=404, detail="Comando no encontrado o vencido.")
     return {"command": command}
+
+
+# T26 additive endpoints; existing API contracts are preserved.
+from .fmeca_api import router as fmeca_router
+from .fmeca_mcp import install_mcp
+app.include_router(fmeca_router)
+install_mcp(app)
