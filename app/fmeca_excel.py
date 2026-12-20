@@ -44,10 +44,10 @@ def read_rows(path, sheet):
 def reconcile(data_rows, fmeca_rows):
     """Exact populated IDs only, mode corroboration required. Never infer by text."""
     index = {}
-    for _, row, _ in data_rows:
+    for data_row_number, row, _ in data_rows:
         task = clean(row.get("TareaId"))
         if task:
-            index.setdefault(task, []).append(row)
+            index.setdefault(task, []).append((data_row_number, row))
     output = []
     for number, row, formulas in fmeca_rows:
         task, mode = clean(row.get("TareaId")), clean(row.get("ModoDeFalla"))
@@ -55,9 +55,11 @@ def reconcile(data_rows, fmeca_rows):
         state = ("formula_pending" if "TareaId" in formulas or "ModoDeFalla" in formulas else
                  "missing_task_id" if not task else "unknown_task_id" if not matches else
                  "ambiguous_task_id" if len(matches) != 1 else
-                 "mode_unconfirmed" if not mode or mode != clean(matches[0].get("ModoDeFalla")) else
+                 "mode_unconfirmed" if not mode or mode != clean(matches[0][1].get("ModoDeFalla")) else
                  "matched_requires_review")
-        output.append({"source_row": number, "status": state})
+        output.append({"source_row": number, "status": state,
+                       "matched_data_row": matches[0][0] if state == "matched_requires_review" else None,
+                       "requires_specialist_review": True})
     return output
 
 def audit(path):
