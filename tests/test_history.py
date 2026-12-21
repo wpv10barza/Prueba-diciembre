@@ -103,7 +103,7 @@ def test_audit_only_marks_success_after_sheet_applied_event():
     assert snap["sheet_activity"][0]["status"] == "applied"
 
 
-def test_api_does_not_claim_applied_when_write_disabled(monkeypatch):
+def test_api_does_not_claim_applied_when_write_disabled(monkeypatch, review_auth_headers):
     from app import main as backend
     from app.review_store import ReviewStore
     from app.google_sheets import SheetsError
@@ -114,7 +114,7 @@ def test_api_does_not_claim_applied_when_write_disabled(monkeypatch):
     def forbid_write(changes):
         raise SheetsError("Writes disabled")
     monkeypatch.setattr(backend.gateway, "batch_update_cells", forbid_write)
-    with TestClient(backend.app) as client:
+    with TestClient(backend.app, headers=review_auth_headers) as client:
         col = sorted(WRITE_COLUMNS)[0]
         p = client.post("/api/proposal", json={
             "row": 7, "column": col, "value": "periodicidad mensual"

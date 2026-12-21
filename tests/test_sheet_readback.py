@@ -66,9 +66,9 @@ def _make_proposal(client, command):
     return proposal_id
 
 
-def test_readback_reports_real_frequency_change_and_unchanged_unit(monkeypatch):
+def test_readback_reports_real_frequency_change_and_unchanged_unit(monkeypatch, review_auth_headers):
     command, row = _setup(monkeypatch, writes_reach_sheet=True)
-    with TestClient(backend.app) as client:
+    with TestClient(backend.app, headers=review_auth_headers) as client:
         proposal_id = _make_proposal(client, command)
         response = client.post(f"/api/review/proposals/{proposal_id}/apply")
     assert response.status_code == 200, response.text
@@ -91,9 +91,9 @@ def test_readback_reports_real_frequency_change_and_unchanged_unit(monkeypatch):
     assert len(backend.history_store.recent("panel")["sheet_changes"]) == 1
 
 
-def test_successful_batch_api_without_cell_change_is_not_applied(monkeypatch):
+def test_successful_batch_api_without_cell_change_is_not_applied(monkeypatch, review_auth_headers):
     command, row = _setup(monkeypatch, writes_reach_sheet=False)
-    with TestClient(backend.app) as client:
+    with TestClient(backend.app, headers=review_auth_headers) as client:
         proposal_id = _make_proposal(client, command)
         response = client.post(f"/api/review/proposals/{proposal_id}/apply")
     assert response.status_code == 502

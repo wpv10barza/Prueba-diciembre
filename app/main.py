@@ -4,12 +4,13 @@ from typing import Any
 from decimal import Decimal, InvalidOperation
 import logging
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from .column_map import SHEET_HEADERS_A_AF, WRITE_COLUMNS
 from .config import Settings
+from .t26_auth import require_token
 from .device_store import DeviceCommandStore, normalize_device_command, verify_device_token
 from .firmware_ota import FirmwareOtaError, FirmwareOtaStore
 from .google_sheets import SheetsError, SheetsGateway
@@ -166,14 +167,14 @@ def home() -> str:
         </article>
         <article>
           <h2>Control docente</h2>
-          <p>Para encender, detener o desplegar el backend aunque el PC esté apagado, el docente autorizado usa GitHub Actions con identidad federada. No se ejecutan órdenes de control desde el token del dispositivo ESP32.</p>
-          <a class="button" href="https://github.com/wpv10barza/asistente-de-databricks--erp/actions/workflows/alumno-cloud-control.yml">Abrir control cloud en GitHub</a>
+          <p>Para encender, detener o desplegar el backend aunque el PC esté apagado, el docente autorizado administra exclusivamente la App T26 asignada en Databricks. No se ejecutan órdenes de control desde el token del dispositivo ESP32.</p>
+          <p>La nueva App T26 no utiliza el control cloud del proyecto anterior.</p>
         </article>
         <article>
           <h2>Estado y diagnóstico</h2>
           <a class="button" href="/api/health">Estado de la API</a>
           <a class="button" href="/api/device/v1/health">Estado del dispositivo</a>
-          <p><small>Si la App está detenida, esta página tampoco se puede abrir: actívala primero desde GitHub Actions o la consola de Databricks. No supone una conexión directa entre tu PC y el backend.</small></p>
+          <p><small>Si la App está detenida, esta página tampoco se puede abrir: actívala únicamente desde la consola de la App T26 autorizada. No supone una conexión directa entre tu PC y el backend.</small></p>
           <p><small>La escritura de Google Sheets permanece deshabilitada por defecto y requiere aprobación humana.</small></p>
         </article>
       </body>
@@ -247,7 +248,7 @@ def health() -> dict:
     }
 
 
-@app.get("/api/config")
+@app.get("/api/config", dependencies=[Depends(require_token)])
 def config() -> dict:
     return {
         "spreadsheet_id": settings.spreadsheet_id,
@@ -281,7 +282,7 @@ def index_search(item: SearchRequest) -> dict:
     }
 
 
-@app.get("/api/index/sheet/status")
+@app.get("/api/index/sheet/status", dependencies=[Depends(require_token)])
 def sheet_index_status() -> dict:
     return {
         "status": "ready" if sheet_index.rows else "empty",
@@ -291,7 +292,7 @@ def sheet_index_status() -> dict:
     }
 
 
-@app.post("/api/index/sheet/rebuild")
+@app.post("/api/index/sheet/rebuild", dependencies=[Depends(require_token)])
 def rebuild_sheet_index(item: SheetRebuildRequest) -> dict:
     try:
         verification = gateway.verify_template()
@@ -316,7 +317,7 @@ def rebuild_sheet_index(item: SheetRebuildRequest) -> dict:
     }
 
 
-@app.post("/api/index/sheet/search")
+@app.post("/api/index/sheet/search", dependencies=[Depends(require_token)])
 def search_sheet_index(item: SearchRequest) -> dict:
     if not sheet_index.rows:
         raise HTTPException(
@@ -330,8 +331,8 @@ def search_sheet_index(item: SearchRequest) -> dict:
     }
 
 
-@app.get("/api/sheet/verify")
-@app.get("/sheet/verify")
+@app.get("/api/sheet/verify", dependencies=[Depends(require_token)])
+@app.get("/sheet/verify", dependencies=[Depends(require_token)])
 def verify_sheet() -> dict:
     try:
         result = gateway.verify_template()
@@ -342,7 +343,7 @@ def verify_sheet() -> dict:
     return result
 
 
-@app.post("/api/extract")
+@app.post("/api/extract", dependencies=[Depends(require_token)])
 def extract(item: ExtractRequest) -> dict:
     try:
         return interpret_command(
@@ -357,7 +358,7 @@ def extract(item: ExtractRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.post("/api/review/proposals", status_code=201)
+@app.post("/api/review/proposals", status_code=201, dependencies=[Depends(require_token)])
 def create_review_proposal(item: ReviewProposalRequest) -> dict:
     if item.external_command_id:
         linked = device_commands.get(item.external_command_id)
@@ -398,8 +399,8 @@ def create_review_proposal(item: ReviewProposalRequest) -> dict:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@app.post("/api/proposal", status_code=201)
-@app.post("/proposal", status_code=201)
+@app.post("/api/proposal", status_code=201, dependencies=[Depends(require_token)])
+@app.post("/proposal", status_code=201, dependencies=[Depends(require_token)])
 def create_single_proposal(item: SingleProposalRequest) -> dict:
     column = item.column.strip().upper()
     if column not in WRITE_COLUMNS:
@@ -428,12 +429,12 @@ def create_single_proposal(item: SingleProposalRequest) -> dict:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@app.get("/api/review/proposals/{proposal_id}")
+@app.get("/api/review/proposals/{proposal_id}", dependencies=[Depends(require_token)])
 def get_review_proposal(proposal_id: str) -> dict:
     return _proposal_or_404(proposal_id)
 
 
-@app.post("/api/review/proposals/{proposal_id}/approve")
+@app.post("/api/review/proposals/{proposal_id}/approve", dependencies=[Depends(require_token)])
 def approve_review_proposal(proposal_id: str) -> dict:
     try:
         proposal = review_store.approve(proposal_id)
@@ -457,7 +458,7 @@ def approve_review_proposal(proposal_id: str) -> dict:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@app.post("/api/review/proposals/{proposal_id}/reject")
+@app.post("/api/review/proposals/{proposal_id}/reject", dependencies=[Depends(require_token)])
 def reject_review_proposal(proposal_id: str) -> dict:
     try:
         proposal = review_store.reject(proposal_id)
@@ -496,7 +497,7 @@ def _sheet_values_match(expected: object, actual: object) -> bool:
         return False
 
 
-@app.post("/api/review/proposals/{proposal_id}/apply")
+@app.post("/api/review/proposals/{proposal_id}/apply", dependencies=[Depends(require_token)])
 def apply_review_proposal(proposal_id: str) -> dict:
     try:
         proposal = review_store.require_approved(proposal_id)
@@ -516,6 +517,9 @@ def apply_review_proposal(proposal_id: str) -> dict:
     verification = None
     verified_changes: list[dict] = []
     try:
+        # Fail closed before any Sheets call, including reads, when disabled.
+        if not settings.allow_sheet_write:
+            raise SheetsError("Escritura deshabilitada por configuracion.")
         verification = gateway.verify_template()
         if not verification["ok"]:
             history_store.append(
@@ -627,8 +631,8 @@ def apply_review_proposal(proposal_id: str) -> dict:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@app.post("/api/apply")
-@app.post("/apply")
+@app.post("/api/apply", dependencies=[Depends(require_token)])
+@app.post("/apply", dependencies=[Depends(require_token)])
 def apply_by_id(item: ApplyRequest) -> dict:
     return apply_review_proposal(item.proposal_id)
 
@@ -1057,7 +1061,7 @@ def get_device_history_panel(request: Request, device_id: str = "", limit: int =
     return panel_lines(history_store.recent(device_id=device_id, limit=limit))
 
 
-@app.get("/api/device/v1/commands/pending")
+@app.get("/api/device/v1/commands/pending", dependencies=[Depends(require_token)])
 def pending_device_command(after: str | None = None) -> dict:
     return {"command": device_commands.latest_pending(after)}
 
