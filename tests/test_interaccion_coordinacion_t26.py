@@ -19,7 +19,7 @@ COMMAND = {
 
 
 @pytest.fixture
-def local_client(monkeypatch):
+def local_client(monkeypatch, review_auth_headers):
     monkeypatch.setattr(backend, "settings", replace(
         backend.settings, esp32_api_token=AUTH["X-3C-Device-Token"],
         allow_insecure_device_api=False, allow_sheet_write=False,
@@ -35,7 +35,7 @@ def local_client(monkeypatch):
 
     monkeypatch.setattr(backend.gateway, "_request", forbidden)
     monkeypatch.setattr(backend.gateway, "batch_update_cells", forbidden)
-    with TestClient(backend.app) as client:
+    with TestClient(backend.app, headers=review_auth_headers) as client:
         yield client
     assert backend.history_store.recent("test-panel")["sheet_changes"] == []
 

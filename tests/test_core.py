@@ -38,21 +38,21 @@ def test_write_policy_is_asistente_3c_policy():
     assert WRITE_COLUMNS == {"B", "C", "H", "I", "J", "K", "L", "M", "N", "O"}
 
 
-def test_search_column_f_is_not_writable():
+def test_search_column_f_is_not_writable(review_auth_headers):
     response = client.post(
-        "/api/proposal",
+        "/api/proposal", headers=review_auth_headers,
         json={"row": 5, "column": "F", "value": "No modificar nombre"},
     )
     assert response.status_code == 409
 
 
-def test_reviewable_j_can_be_proposed_but_not_applied_without_approval():
+def test_reviewable_j_can_be_proposed_but_not_applied_without_approval(review_auth_headers):
     proposed = client.post(
-        "/api/proposal",
+        "/api/proposal", headers=review_auth_headers,
         json={"row": 5, "column": "J", "value": "Revisar desviación"},
     )
     assert proposed.status_code == 201
     proposal_id = proposed.json()["id"]
 
-    blocked = client.post("/api/apply", json={"proposal_id": proposal_id})
+    blocked = client.post("/api/apply", headers=review_auth_headers, json={"proposal_id": proposal_id})
     assert blocked.status_code == 409

@@ -1,18 +1,11 @@
 """Additive API: authenticated, proposal-only T26 services."""
-import os
-import hmac
 from typing import Annotated
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from .fmeca import Mode, assess, prioritize
 from .fmeca_gemini import suggest
 
-def require_token(x_t26_token: Annotated[str | None, Header()] = None):
-    configured = os.getenv("T26_API_TOKEN", "")
-    if not configured:
-        raise HTTPException(503, "T26 API no configurada")
-    if not x_t26_token or not hmac.compare_digest(configured.encode(), x_t26_token.encode()):
-        raise HTTPException(401, "Credencial T26 inválida")
+from .t26_auth import require_token
 
 class ModeInput(BaseModel):
     model_config = ConfigDict(extra="forbid")

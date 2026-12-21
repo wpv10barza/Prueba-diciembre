@@ -13,3 +13,7 @@ env:
   - name: VOICE_GEMINI_MODEL
     value: "gemini-3.8-flash"
 # Configure separate sandbox resource bindings only after review.
+  - name: GEMINI_API_KEY
+    valueFrom: gemini_api_key
+  - name: T26_API_TOKEN
+    valueFrom: t26_api_token
