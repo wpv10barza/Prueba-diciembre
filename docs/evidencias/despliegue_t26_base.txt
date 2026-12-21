@@ -1,0 +1,40 @@
+Base: d1faec92970010324ae801b793edf685d97b225f (local, entorno aislado)
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.4.2, pluggy-1.7.0
+rootdir: /workspace/scratch/d59cd5272155/deploy-repo
+configfile: pytest.ini
+testpaths: tests
+collected 152 items
+
+tests/test_alumno_cloud_control_workflow.py ...                          [  1%]
+tests/test_alumno_start_workflow_guard.py ...                            [  3%]
+tests/test_core.py ......                                                [  7%]
+tests/test_device_api.py .......                                         [ 12%]
+tests/test_firmware_ota.py .........                                     [ 18%]
+tests/test_fmeca_api_t26.py ..                                           [ 19%]
+tests/test_fmeca_excel_t26.py .                                          [ 20%]
+tests/test_fmeca_gemini_mcp_t26.py ..                                    [ 21%]
+tests/test_fmeca_mcp_t26.py ..                                           [ 23%]
+tests/test_fmeca_t26.py ......................                           [ 37%]
+tests/test_fmk_trace_t26.py ....                                         [ 40%]
+tests/test_history.py ........                                           [ 45%]
+tests/test_interaccion_coordinacion_t26.py ........                      [ 50%]
+tests/test_interpreter.py ....                                           [ 53%]
+tests/test_portal_alumno.py .                                            [ 53%]
+tests/test_public_repo_guard_t26.py ...............                      [ 63%]
+tests/test_review_store.py ...                                           [ 65%]
+tests/test_sheet_readback.py ..                                          [ 67%]
+tests/test_sheets.py .....                                               [ 70%]
+tests/test_termux_oidc_contract.py ......                                [ 74%]
+tests/test_termux_oidc_json_lists.py ...........                         [ 81%]
+tests/test_termux_ota_cloud_control.py ...                               [ 83%]
+tests/test_termux_start_status_guard.py ......                           [ 87%]
+tests/test_voice_3c.py ...................                               [100%]
+
+=============================== warnings summary ===============================
+../.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  /workspace/scratch/d59cd5272155/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 152 passed, 1 warning in 5.19s ========================
