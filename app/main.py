@@ -1080,3 +1080,37 @@ from .fmeca_api import router as fmeca_router
 from .fmeca_mcp import install_mcp
 app.include_router(fmeca_router)
 install_mcp(app)
+
+
+from pathlib import Path as _PanelPath
+
+_panel_dir = _PanelPath(__file__).with_name("panel")
+
+
+@app.get("/panel", include_in_schema=False)
+def mobile_panel():
+    return FileResponse(_panel_dir / "index.html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    })
+
+
+@app.get("/panel/mobile.js", include_in_schema=False)
+def mobile_script():
+    return FileResponse(_panel_dir / "mobile.js", media_type="text/javascript")
+
+
+@app.get("/api/panel/row/{row}", dependencies=[Depends(require_token)])
+def mobile_row(row: int):
+    if not settings.header_row < row <= settings.header_row + 996:
+        raise HTTPException(404, "Fila fuera del índice")
+    try:
+        if not gateway.verify_template()["ok"]:
+            raise HTTPException(409, "Plantilla incompatible")
+        data = gateway.read_values(f"'{settings.sheet_name}'!A{row}:AF{row}")
+    except SheetsError as exc:
+        raise HTTPException(502, "Lectura fallida") from exc
+    if not data or not data[0]:
+        raise HTTPException(404, "Fila vacía")
+    return {col: data[0][i] if i < len(data[0]) else ""
+            for i, col in enumerate(SHEET_HEADERS_A_AF)}

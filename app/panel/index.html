@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T26 · Mantenimiento</title>
+<style>
+body{max-width:490px;margin:auto;padding:24px 18px;background:#eff4f5;color:#103345;font:16px/1.5 system-ui}
+small{color:#076859;font-weight:700;letter-spacing:2px}h1{margin:4px 0 20px;line-height:1.2}
+section,details{background:white;border-radius:18px;padding:18px;margin-bottom:14px}
+input,button,textarea{font:inherit;box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border:1px solid #acc1c8;border-radius:12px}
+button{background:#11394e;color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.55}
+#confirm,#mic{background:#006e60}#changes,#state{white-space:pre-wrap;overflow-wrap:any}summary,label{font-weight:600}
+</style>
+<small>T26 / MANTENIMIENTO</small><h1>Editar una tarea</h1>
+<details open><summary>Acceso temporal</summary>
+<label>Token T26<input type=password id=operator autocomplete=off></label>
+<label>Token del dispositivo<input type=password id=device autocomplete=off></label>
+Solo para dictar. No ingreses claves de Google ni Gemini.</details>
+<section><button id=mic>Grabar voz · 25 s</button>
+<label>Instrucción<textarea id=command rows=3 placeholder="Cambia la tarea J10 a mensual"></textarea></label>
+<button id=search>Buscar en la hoja</button></section>
+<p id=state role=status>Revisa el dictado antes de buscar.</p>
+<div id=rows></div><section id=review hidden><div id=changes></div>
+<button id=confirm>Confirmar cambio</button></section>
+<script type=module src="/panel/mobile.js"></script></html>
