@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 SHEET_HEADERS_A_AF = {
     "A": "EstrategiaId",
     "B": "ItemMantenible",
@@ -37,6 +39,8 @@ SHEET_HEADERS_A_AF = {
 
 # Canonical write policy for the integrated cloud system.
 WRITE_COLUMNS = {"B", "C", "H", "I", "J", "K", "L", "M", "N", "O"}
+if os.getenv("T26_PANEL_ONLY") == "1":
+    WRITE_COLUMNS.intersection_update({"H", "I", "J", "K", "L", "M"})
 SEARCH_COLUMNS = {"E", "F"}
 
 # Pocket is retrieval/evidence only. These hints never expand WRITE_COLUMNS.

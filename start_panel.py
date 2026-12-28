@@ -62,6 +62,7 @@ def allowed(method, path):
 
 def main():
     configure(os.environ)
+    os.environ["T26_PANEL_ONLY"] = "1"
     from app.config import Settings
     from app.google_sheets import SheetsGateway
     from app.voice_3c import probe_gemini
@@ -78,7 +79,12 @@ def main():
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         if response.status_code >= 400:
-            return Response(status_code=response.status_code)
+            # Temporary T26 diagnostics. Never print IDs, queries or bodies.
+            route = getattr(request.scope.get("route"), "path", None)
+            print(f"[T26 ERROR] {request.method} {route or 'unmatched'} "
+                  f"HTTP {response.status_code}", flush=True)
+            return Response(status_code=response.status_code,
+                            headers={"Cache-Control": "no-store"})
         return response
 
     print("Plantilla Data!A4:AF4 y Gemini verificados. Panel disponible en /panel.")

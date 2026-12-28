@@ -146,9 +146,15 @@ def validate_model_output(
     detected_headers: dict[str, str],
     detected_catalogs: dict[str, list[str]],
 ) -> dict:
+    from .column_map import WRITE_COLUMNS
+
     validated: list[dict] = []
+    aliases = {"L:Frecuencia": "frecuencia", "M:UnidadTiempo": "unidad_tiempo"}
     for operation in parsed.get("operaciones", []) or []:
         field = str(operation.get("campo", "")).strip()
+        field = aliases.get(field, field)
+        if field in FIELD_RULES and FIELD_RULES[field]["column"] not in WRITE_COLUMNS:
+            raise ValueError("Columna bloqueada para este panel.")
         if field not in FIELD_RULES:
             raise ValueError(f"Campo no permitido: {field}")
         rule = FIELD_RULES[field]

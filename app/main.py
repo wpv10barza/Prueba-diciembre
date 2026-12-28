@@ -352,10 +352,28 @@ def extract(item: ExtractRequest) -> dict:
             item.detectedHeaders,
             item.detectedCatalogs,
         )
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except (ValueError, SheetsError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (RuntimeError, ValueError, SheetsError) as exc:
+        # Temporary T26 diagnostics. Only fixed labels leave this handler.
+        import json
+        status = 503 if isinstance(exc, RuntimeError) else 400
+        if isinstance(exc, SheetsError):
+            reason = "error de hoja"
+        elif isinstance(exc, json.JSONDecodeError):
+            reason = "JSON no valido"
+        elif isinstance(exc, RuntimeError):
+            reason = "servicio de interpretacion no disponible"
+        elif str(exc) == "La respuesta del modelo no es un objeto JSON.":
+            reason = "se esperaba un objeto JSON"
+        elif str(exc).startswith("Unidad de tiempo no válida:"):
+            reason = "unidad de tiempo no valida"
+        elif str(exc).startswith("Campo no permitido:"):
+            reason = "campo no permitido"
+        elif "catálogo" in str(exc):
+            reason = "validacion de catalogo"
+        else:
+            reason = "validacion de la interpretacion"
+        print(f"[T26 EXTRACT] {type(exc).__name__} - {reason}", flush=True)
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
 @app.post("/api/review/proposals", status_code=201, dependencies=[Depends(require_token)])
@@ -501,6 +519,9 @@ def _sheet_values_match(expected: object, actual: object) -> bool:
 def apply_review_proposal(proposal_id: str) -> dict:
     try:
         proposal = review_store.require_approved(proposal_id)
+        for op in proposal["operations"]:
+            if op["columna_actualizar"].strip().upper() not in WRITE_COLUMNS:
+                raise ValueError("Columna bloqueada para este panel.")
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
