@@ -17,3 +17,5 @@ env:
     valueFrom: gemini_api_key
   - name: T26_API_TOKEN
     valueFrom: t26_api_token
+  - name: ESP32_API_TOKEN
+    valueFrom: esp32_api_token
