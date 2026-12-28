@@ -1,0 +1,101 @@
+Commit probado: 7b7d68ce4898aab0c3dc423639b2e9097a266035
+2026-12-20T23:07:34-05:00
+Python 3.12.16
+Entorno aislado: sin credenciales, ALLOW_SHEET_WRITE=false; conexiones IP bloqueadas en pytest; pruebas de escritura anteriores usan mocks.
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==51.0.1
+distro==1.9.0
+et_xmlfile==2.0.0
+fastapi==0.116.1
+google-auth==2.63.7
+google-genai==1.75.0
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.9.0
+httpx==0.28.1
+httpx-sse==0.4.3
+idna==3.22
+iniconfig==2.3.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+mcp==1.30.0
+openpyxl==3.1.5
+packaging==26.4
+pluggy==1.7.0
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+PyJWT==2.15.1
+pytest==8.4.2
+python-dotenv==1.2.4
+python-multipart==0.0.37
+PyYAML==6.0.5
+referencing==0.37.0
+requests==2.34.2
+rpds-py==2026.9.1
+sniffio==1.3.1
+sse-starlette==3.0.3
+starlette==0.47.3
+tenacity==9.1.4
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.1
+uvicorn==0.35.0
+uvloop==0.24.0
+watchfiles==1.3.0
+websockets==16.1.1
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.4.2, pluggy-1.7.0
+rootdir: /workspace/scratch/d59cd5272155/deploy-repo
+configfile: pytest.ini
+testpaths: tests
+collected 239 items
+
+tests/test_alumno_cloud_control_workflow.py ...                          [  1%]
+tests/test_alumno_start_workflow_guard.py ...                            [  2%]
+tests/test_core.py ......                                                [  5%]
+tests/test_deployment_auth_t26.py ...................................... [ 20%]
+.................................................                        [ 41%]
+tests/test_device_api.py .......                                         [ 44%]
+tests/test_firmware_ota.py .........                                     [ 48%]
+tests/test_fmeca_api_t26.py ..                                           [ 48%]
+tests/test_fmeca_excel_t26.py .                                          [ 49%]
+tests/test_fmeca_gemini_mcp_t26.py ..                                    [ 50%]
+tests/test_fmeca_mcp_t26.py ..                                           [ 51%]
+tests/test_fmeca_t26.py ......................                           [ 60%]
+tests/test_fmk_trace_t26.py ....                                         [ 61%]
+tests/test_history.py ........                                           [ 65%]
+tests/test_interaccion_coordinacion_t26.py ........                      [ 68%]
+tests/test_interpreter.py ....                                           [ 70%]
+tests/test_portal_alumno.py .                                            [ 70%]
+tests/test_public_repo_guard_t26.py ...............                      [ 76%]
+tests/test_review_store.py ...                                           [ 78%]
+tests/test_sheet_readback.py ..                                          [ 79%]
+tests/test_sheets.py .....                                               [ 81%]
+tests/test_termux_oidc_contract.py ......                                [ 83%]
+tests/test_termux_oidc_json_lists.py ...........                         [ 88%]
+tests/test_termux_ota_cloud_control.py ...                               [ 89%]
+tests/test_termux_start_status_guard.py ......                           [ 92%]
+tests/test_voice_3c.py ...................                               [100%]
+
+=============================== warnings summary ===============================
+../.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  /workspace/scratch/d59cd5272155/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 239 passed, 1 warning in 5.48s ========================
+=== check_repo_security.py ===
+PUBLIC_REPO_SECURITY_OK
+=== validate_migration.py ===
+MIGRATION_VALIDATED runtime=databricks-only records=360 write_columns=B,C,H,I,J,K,L,M,N,O docker=not-required wsl=not-required entrypoint=python-app.py

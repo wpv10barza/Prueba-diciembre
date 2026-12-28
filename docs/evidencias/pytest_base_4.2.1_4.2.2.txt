@@ -1,0 +1,59 @@
+Base: 0621b96b2eb78352aa384da2c6025587b5c0e6ee (tracked files unchanged)
+2026-12-20T22:43:49-05:00
+Python 3.12.16
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/d59cd5272155/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/scratch/d59cd5272155/repo
+configfile: pytest.ini
+collecting ... collected 41 items
+
+tests/test_voice_3c.py::test_voice_drafts_are_for_editor_not_sheets PASSED [  2%]
+tests/test_voice_3c.py::test_voice_requires_device_auth PASSED           [  4%]
+tests/test_voice_3c.py::test_audio_contract_without_external_gemini PASSED [  7%]
+tests/test_voice_3c.py::test_real_sheet_probe_is_not_just_configured PASSED [  9%]
+tests/test_voice_3c.py::test_invalid_editor_message_is_rejected PASSED   [ 12%]
+tests/test_voice_3c.py::test_gemini_provider_503_contains_only_safe_status PASSED [ 14%]
+tests/test_voice_3c.py::test_gemini_probe_requires_live_inference PASSED [ 17%]
+tests/test_voice_3c.py::test_gemini_provider_error_never_serializes_sensitive_details PASSED [ 19%]
+tests/test_voice_3c.py::test_gemini_model_inventory_is_authenticated_and_read_only PASSED [ 21%]
+tests/test_voice_3c.py::test_gemini_model_inventory_does_not_show_raw_provider_errors PASSED [ 24%]
+tests/test_voice_3c.py::test_gemini_38_model_configuration_migrated PASSED [ 26%]
+tests/test_voice_3c.py::test_cloud_sync_mirrors_real_esp32_https_poll_without_lan_ip PASSED [ 29%]
+tests/test_voice_3c.py::test_voice_volume_mirror_survives_restart_and_ack PASSED [ 31%]
+tests/test_voice_3c.py::test_voice_mirror_write_error_fails_closed PASSED [ 34%]
+tests/test_voice_3c.py::test_physical_voice_button_request_claim_and_idempotent_status PASSED [ 36%]
+tests/test_voice_3c.py::test_voice_button_capture_mirror_survives_backend_restart PASSED [ 39%]
+tests/test_voice_3c.py::test_new_dictation_replaces_only_old_undelivered_drafts PASSED [ 41%]
+tests/test_voice_3c.py::test_pc_agent_auto_routes_physical_panel_id_not_legacy_default PASSED [ 43%]
+tests/test_voice_3c.py::test_pc_agent_auto_route_ambiguous_panels_fails_closed PASSED [ 46%]
+tests/test_firmware_ota.py::test_latest_release PASSED                   [ 48%]
+tests/test_firmware_ota.py::test_rejects_path_traversal_version PASSED   [ 51%]
+tests/test_firmware_ota.py::test_rejects_latest_size_mismatch PASSED     [ 53%]
+tests/test_firmware_ota.py::test_unconfigured_volume_fails_closed PASSED [ 56%]
+tests/test_firmware_ota.py::test_missing_manifest_is_ota_error_not_404 PASSED [ 58%]
+tests/test_firmware_ota.py::test_http_ota_routes_never_mask_missing_manifest_as_404 PASSED [ 60%]
+tests/test_firmware_ota.py::test_by_commit_only_uses_published_release PASSED [ 63%]
+tests/test_firmware_ota.py::test_commit_route_is_authorized_and_does_not_fall_back_to_latest PASSED [ 65%]
+tests/test_firmware_ota.py::test_wrong_firmware_family_cannot_be_installed_by_commit PASSED [ 68%]
+tests/test_core.py::test_health_is_cloud_safe_by_default PASSED          [ 70%]
+tests/test_core.py::test_index_has_360_records PASSED                    [ 73%]
+tests/test_core.py::test_semantic_search_returns_evidence_not_authority PASSED [ 75%]
+tests/test_core.py::test_write_policy_is_asistente_3c_policy PASSED      [ 78%]
+tests/test_core.py::test_search_column_f_is_not_writable PASSED          [ 80%]
+tests/test_core.py::test_reviewable_j_can_be_proposed_but_not_applied_without_approval PASSED [ 82%]
+tests/test_device_api.py::test_normalize_device_command PASSED           [ 85%]
+tests/test_device_api.py::test_device_store_is_idempotent PASSED         [ 87%]
+tests/test_device_api.py::test_token_compare PASSED                      [ 90%]
+tests/test_device_api.py::test_device_api_fails_closed_without_token PASSED [ 92%]
+tests/test_device_api.py::test_command_transitions_do_not_invent_sheet_writes PASSED [ 95%]
+tests/test_device_api.py::test_linked_proposal_updates_status_without_sheet_write PASSED [ 97%]
+tests/test_device_api.py::test_command_cannot_be_applied_without_proposal PASSED [100%]
+
+=============================== warnings summary ===============================
+../.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  /workspace/scratch/d59cd5272155/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 41 passed, 1 warning in 0.84s =========================

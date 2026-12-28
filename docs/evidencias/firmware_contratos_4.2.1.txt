@@ -1,0 +1,32 @@
+Firmware reference commit: 59073909f073d71c8b9a05c3f288f47056985fa2
+2026-12-20T22:45:17-05:00
+Static source contracts only; no target compilation, flash, OTA or hardware.
+Production and mirror source byte-identical.
+=== tests/test_command_flow_contract.py ===
+3C command flow state + polling contract: PASS
+=== tests/test_panel_state_contract.py ===
+Panel state contract: PASS
+- health/POST/poll failures -> visible ERROR
+- error/failed/fallido -> visible ERROR
+- unknown/missing status -> visible ERROR
+- applied/rejected/pending transitions remain explicit
+- terminology aligned with production backend 3C
+=== tests/test_command_editor_integration.py ===
+Editor component integration: PASS
+- INICIO returns to the final main menu
+- keyboard geometry is centered independently
+- left/right/delete/clear controls are isolated from the keyboard
+- normal typing redraws only the text field
+- original 3C send + human-review flow remains connected
+=== tests/test_voice_cloud_contract.py ===
+Voice inbox and live Google Sheets Cloud test contract: PASS
+=== tests/test_wifi_source.py ===
+Network/cloud source contract: PASS
+- Wi-Fi is only the ESP32 Internet transport
+- DHCP IP is only displayed for optional PC diagnostics; no LAN/WSL backend dependency
+- Databricks Apps is the production endpoint
+- ST7701 type9 Guition init preserved
+=== tests/test_async_white_ui_contract.py ===
+Async Databricks worker and white/black touchscreen: PASS
+=== test/command_buffer_regression.py ===
+commandBuffer regression checks: PASS

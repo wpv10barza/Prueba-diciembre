@@ -65,7 +65,7 @@ def test_command_transitions_do_not_invent_sheet_writes():
         store.update(cid, "rejected")
 
 
-def test_linked_proposal_updates_status_without_sheet_write(monkeypatch):
+def test_linked_proposal_updates_status_without_sheet_write(monkeypatch, review_auth_headers):
     from app import main as backend
     from app.history_store import HistoryStore
     from app.review_store import ReviewStore
@@ -83,7 +83,7 @@ def test_linked_proposal_updates_status_without_sheet_write(monkeypatch):
     command, _ = backend.device_commands.enqueue({
         "device_id": "panel", "request_id": "r-proposal", "text": "Cambiar tarea"
     })
-    with TestClient(backend.app) as client:
+    with TestClient(backend.app, headers=review_auth_headers) as client:
         proposal = client.post("/api/review/proposals", json={
             "row": 7, "matched": "Tarea", "external_command_id": command["id"],
             "operations": [{
